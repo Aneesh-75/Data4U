@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decision Criteria Matrix</title>
+
+  <!-- Tailwind via CDN (fine for simple static apps) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body { box-sizing: border-box; }
+    * { font-family: 'DM Sans', system-ui, sans-serif; }
+    .score-btn { transition: all 0.15s ease; }
+    .score-btn:hover { transform: scale(1.1); }
+    .score-btn.selected { transform: scale(1.15); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.4); }
+    .category-card { transition: all 0.2s ease; }
+    .category-card:hover { transform: translateY(-2px); }
+    .progress-ring { transition: stroke-dashoffset 0.5s ease; }
+    .fade-in { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body class="h-full bg-slate-900 text-slate-100 overflow-auto">
+  <div id="app-wrapper" class="w-full min-h-full bg-slate-900 p-4 md:p-6">
+    <div class="max-w-6xl mx-auto">
+
+      <!-- Header -->
+      <header class="text-center mb-6">
+        <h1 id="main-title" class="text-2xl md:text-3xl font-bold text-white mb-2">Decision Criteria Matrix</h1>
+        <p class="text-slate-400 text-sm">Assess proposals across 4 key categories • Max 80 Points</p>
+      </header>
+
+      <!-- Proposal Name Input -->
+      <div class="mb-6 max-w-md mx-auto">
+        <label for="proposal-name" class="block text-sm font-medium text-slate-300 mb-2" id="proposal-label">Proposal Name</label>
+        <input
+          type="text"
+          id="proposal-name"
+          placeholder="Enter proposal name..."
+          class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+        />
+      </div>
+
+      <!-- Score Summary -->
+      <div class="bg-gradient-to-r from-indigo-900/50 to-purple-900/50 rounded-2xl p-4 md:p-6 mb-6 border border-indigo-700/30">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="relative">
+              <svg class="w-20 h-20 transform -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#334155" stroke-width="8"></circle>
+                <circle id="progress-ring" class="progress-ring" cx="50" cy="50" r="40" fill="none" stroke="#818cf8" stroke-width="8" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span id="total-score" class="text-2xl font-bold text-white">0</span>
+              </div>
+            </div>
+            <div>
+              <p class="text-slate-400 text-sm">Total Score</p>
+              <p class="text-white font-semibold">out of 80 points</p>
+            </div>
+          </div>
+
+          <div class="flex gap-3 flex-wrap">
+            <div class="bg-slate-800/50 rounded-lg px-3 py-2 text-center min-w-[80px]">
+              <p id="jobs-score" class="text-lg font-bold text-emerald-400">0</p>
+              <p class="text-xs text-slate-400">Jobs</p>
+            </div>
+            <div class="bg-slate-800/50 rounded-lg px-3 py-2 text-center min-w-[80px]">
+              <p id="energy-score" class="text-lg font-bold text-green-400">0</p>
+              <p class="text-xs text-slate-400">Energy</p>
+            </div>
+            <div class="bg-slate-800/50 rounded-lg px-3 py-2 text-center min-w-[80px]">
+              <p id="privacy-score" class="text-lg font-bold text-blue-400">0</p>
+              <p class="text-xs text-slate-400">Privacy</p>
+            </div>
+            <div class="bg-slate-800/50 rounded-lg px-3 py-2 text-center min-w-[80px]">
+              <p id="community-score" class="text-lg font-bold text-amber-400">0</p>
+              <p class="text-xs text-slate-400">Community</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="flex gap-2 mb-4 overflow-x-auto pb-2">
+        <button onclick="showCategory('jobs')" id="tab-jobs" class="tab-btn flex-shrink-0 px-4 py-2 rounded-lg font-medium text-sm transition-all bg-emerald-600 text-white">💼 Jobs &amp; Training</button>
+        <button onclick="showCategory('energy')" id="tab-energy" class="tab-btn flex-shrink-0 px-4 py-2 rounded-lg font-medium text-sm transition-all bg-slate-700 text-slate-300 hover:bg-slate-600">⚡ Green Energy</button>
+        <button onclick="showCategory('privacy')" id="tab-privacy" class="tab-btn flex-shrink-0 px-4 py-2 rounded-lg font-medium text-sm transition-all bg-slate-700 text-slate-300 hover:bg-slate-600">🔒 Data Privacy</button>
+        <button onclick="showCategory('community')" id="tab-community" class="tab-btn flex-shrink-0 px-4 py-2 rounded-lg font-medium text-sm transition-all bg-slate-700 text-slate-300 hover:bg-slate-600">🏘️ Community Impact</button>
+      </div>
+
+      <!-- Category Content -->
+      <div id="category-content" class="space-y-4">
+
+        <!-- Jobs & Training -->
+        <div id="category-jobs" class="category-panel fade-in">
+          <div class="grid gap-4">
+
+            <!-- Q1 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q1: Ongoing Jobs (Permanent Roles)</h3>
+                  <p class="text-slate-400 text-sm">How strong is the number of ongoing, permanent jobs created?</p>
+                </div>
+                <span id="jobs-q1-display" class="text-emerald-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('jobs', 'q1', 1)" data-score="jobs-q1-1" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Very few ongoing jobs">1</button>
+                <button onclick="setScore('jobs', 'q1', 2)" data-score="jobs-q1-2" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Some ongoing jobs, below most">2</button>
+                <button onclick="setScore('jobs', 'q1', 3)" data-score="jobs-q1-3" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Moderate number; average">3</button>
+                <button onclick="setScore('jobs', 'q1', 4)" data-score="jobs-q1-4" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="High number; above average">4</button>
+                <button onclick="setScore('jobs', 'q1', 5)" data-score="jobs-q1-5" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="One of the highest creators">5</button>
+              </div>
+            </div>
+
+            <!-- Q2 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q2: Job Quality (Skill Level &amp; Stability)</h3>
+                  <p class="text-slate-400 text-sm">How good are the jobs in terms of skill level and long-term stability?</p>
+                </div>
+                <span id="jobs-q2-display" class="text-emerald-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('jobs', 'q2', 1)" data-score="jobs-q2-1" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Mostly low-skill, unstable">1</button>
+                <button onclick="setScore('jobs', 'q2', 2)" data-score="jobs-q2-2" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Mix, many low-skill">2</button>
+                <button onclick="setScore('jobs', 'q2', 3)" data-score="jobs-q2-3" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Balanced mix">3</button>
+                <button onclick="setScore('jobs', 'q2', 4)" data-score="jobs-q2-4" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Strong mid/high-skill">4</button>
+                <button onclick="setScore('jobs', 'q2', 5)" data-score="jobs-q2-5" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Many high-skill, stable">5</button>
+              </div>
+            </div>
+
+            <!-- Q3 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q3: Local Hiring</h3>
+                  <p class="text-slate-400 text-sm">How strong is the commitment to hiring local residents?</p>
+                </div>
+                <span id="jobs-q3-display" class="text-emerald-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('jobs', 'q3', 1)" data-score="jobs-q3-1" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="No clear commitment">1</button>
+                <button onclick="setScore('jobs', 'q3', 2)" data-score="jobs-q3-2" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Weak statements">2</button>
+                <button onclick="setScore('jobs', 'q3', 3)" data-score="jobs-q3-3" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Some intent, general targets">3</button>
+                <button onclick="setScore('jobs', 'q3', 4)" data-score="jobs-q3-4" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Strong commitment">4</button>
+                <button onclick="setScore('jobs', 'q3', 5)" data-score="jobs-q3-5" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Very strong with partnerships">5</button>
+              </div>
+            </div>
+
+            <!-- Q4 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q4: Training &amp; Upskilling</h3>
+                  <p class="text-slate-400 text-sm">How strong are training, co-op, and upskilling programs?</p>
+                </div>
+                <span id="jobs-q4-display" class="text-emerald-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('jobs', 'q4', 1)" data-score="jobs-q4-1" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="No training plan">1</button>
+                <button onclick="setScore('jobs', 'q4', 2)" data-score="jobs-q4-2" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Minimal mention">2</button>
+                <button onclick="setScore('jobs', 'q4', 3)" data-score="jobs-q4-3" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Basic with partners">3</button>
+                <button onclick="setScore('jobs', 'q4', 4)" data-score="jobs-q4-4" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Structured programs">4</button>
+                <button onclick="setScore('jobs', 'q4', 5)" data-score="jobs-q4-5" class="score-btn w-10 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-emerald-600 hover:text-white" title="Comprehensive programs">5</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Green Energy -->
+        <div id="category-energy" class="category-panel hidden">
+          <div class="grid gap-4">
+
+            <!-- Q1 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q1: Energy Type</h3>
+                  <p class="text-slate-400 text-sm">What type of energy is used?</p>
+                </div>
+                <span id="energy-q1-display" class="text-green-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('energy', 'q1', 1)" data-score="energy-q1-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Fuel only (diesel)">🛢️ Diesel</button>
+                <button onclick="setScore('energy', 'q1', 2)" data-score="energy-q1-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Solar">☀️ Solar</button>
+                <button onclick="setScore('energy', 'q1', 3)" data-score="energy-q1-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Wind">💨 Wind</button>
+                <button onclick="setScore('energy', 'q1', 4)" data-score="energy-q1-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Hydro">💧 Hydro</button>
+                <button onclick="setScore('energy', 'q1', 5)" data-score="energy-q1-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Nuclear">⚛️ Nuclear</button>
+              </div>
+            </div>
+
+            <!-- Q2 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q2: Energy Usage</h3>
+                  <p class="text-slate-400 text-sm">How much energy is required for operations?</p>
+                </div>
+                <span id="energy-q2-display" class="text-green-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('energy', 'q2', 1)" data-score="energy-q2-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Very high / fuel-based">Very High</button>
+                <button onclick="setScore('energy', 'q2', 2)" data-score="energy-q2-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="High usage">High</button>
+                <button onclick="setScore('energy', 'q2', 3)" data-score="energy-q2-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Moderate usage">Moderate</button>
+                <button onclick="setScore('energy', 'q2', 4)" data-score="energy-q2-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Low usage">Low</button>
+                <button onclick="setScore('energy', 'q2', 5)" data-score="energy-q2-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Very low usage">Very Low</button>
+              </div>
+            </div>
+
+            <!-- Q3 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q3: Energy Waste</h3>
+                  <p class="text-slate-400 text-sm">How much energy waste is produced? (Low waste = higher score)</p>
+                </div>
+                <span id="energy-q3-display" class="text-green-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('energy', 'q3', 1)" data-score="energy-q3-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Very high waste">Very High</button>
+                <button onclick="setScore('energy', 'q3', 2)" data-score="energy-q3-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="High waste">High</button>
+                <button onclick="setScore('energy', 'q3', 3)" data-score="energy-q3-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Moderate waste">Moderate</button>
+                <button onclick="setScore('energy', 'q3', 4)" data-score="energy-q3-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Low waste">Low</button>
+                <button onclick="setScore('energy', 'q3', 5)" data-score="energy-q3-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Minimal waste">Minimal</button>
+              </div>
+            </div>
+
+            <!-- Q4 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q4: Grid Demand</h3>
+                  <p class="text-slate-400 text-sm">Impact on local power grid? (Minimal impact = higher score)</p>
+                </div>
+                <span id="energy-q4-display" class="text-green-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('energy', 'q4', 1)" data-score="energy-q4-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Heavy strain">Heavy Strain</button>
+                <button onclick="setScore('energy', 'q4', 2)" data-score="energy-q4-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Significant">Significant</button>
+                <button onclick="setScore('energy', 'q4', 3)" data-score="energy-q4-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Moderate">Moderate</button>
+                <button onclick="setScore('energy', 'q4', 4)" data-score="energy-q4-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Low">Low</button>
+                <button onclick="setScore('energy', 'q4', 5)" data-score="energy-q4-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-green-600 hover:text-white text-sm" title="Minimal">Minimal</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Data Privacy -->
+        <div id="category-privacy" class="category-panel hidden">
+          <div class="grid gap-4">
+
+            <!-- Q1 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q1: Data Location</h3>
+                  <p class="text-slate-400 text-sm">Where is the data stored?</p>
+                </div>
+                <span id="privacy-q1-display" class="text-blue-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('privacy', 'q1', 1)" data-score="privacy-q1-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Off-site, unknown location">Unknown</button>
+                <button onclick="setScore('privacy', 'q1', 2)" data-score="privacy-q1-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Off-site, international">International</button>
+                <button onclick="setScore('privacy', 'q1', 3)" data-score="privacy-q1-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Off-site, domestic">Domestic</button>
+                <button onclick="setScore('privacy', 'q1', 4)" data-score="privacy-q1-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Hybrid">Hybrid</button>
+                <button onclick="setScore('privacy', 'q1', 5)" data-score="privacy-q1-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="On-site only">On-site</button>
+              </div>
+            </div>
+
+            <!-- Q2 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q2: Authentication &amp; Verification</h3>
+                  <p class="text-slate-400 text-sm">What authentication methods are used?</p>
+                </div>
+                <span id="privacy-q2-display" class="text-blue-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('privacy', 'q2', 1)" data-score="privacy-q2-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Basic passwords">Basic</button>
+                <button onclick="setScore('privacy', 'q2', 2)" data-score="privacy-q2-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Standard auth">Standard</button>
+                <button onclick="setScore('privacy', 'q2', 3)" data-score="privacy-q2-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Two-factor">2FA</button>
+                <button onclick="setScore('privacy', 'q2', 4)" data-score="privacy-q2-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Multi-factor + biometrics">MFA+Bio</button>
+                <button onclick="setScore('privacy', 'q2', 5)" data-score="privacy-q2-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Zero-trust architecture">Zero-Trust</button>
+              </div>
+            </div>
+
+            <!-- Q3 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q3: Data Transit</h3>
+                  <p class="text-slate-400 text-sm">Will data be replicated across multiple data centres?</p>
+                </div>
+                <span id="privacy-q3-display" class="text-blue-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('privacy', 'q3', 1)" data-score="privacy-q3-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Unencrypted replication">Unencrypted</button>
+                <button onclick="setScore('privacy', 'q3', 2)" data-score="privacy-q3-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Basic encryption">Basic Encrypt</button>
+                <button onclick="setScore('privacy', 'q3', 3)" data-score="privacy-q3-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Standard encryption">Encrypted</button>
+                <button onclick="setScore('privacy', 'q3', 4)" data-score="privacy-q3-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="E2E within region">E2E Regional</button>
+                <button onclick="setScore('privacy', 'q3', 5)" data-score="privacy-q3-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="No replication / single site">Single Site</button>
+              </div>
+            </div>
+
+            <!-- Q4 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q4: Data Access</h3>
+                  <p class="text-slate-400 text-sm">Who has access to the stored data?</p>
+                </div>
+                <span id="privacy-q4-display" class="text-blue-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('privacy', 'q4', 1)" data-score="privacy-q4-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Wide access, unclear policies">Wide Access</button>
+                <button onclick="setScore('privacy', 'q4', 2)" data-score="privacy-q4-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Some controls">Some Controls</button>
+                <button onclick="setScore('privacy', 'q4', 3)" data-score="privacy-q4-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Role-based access">Role-Based</button>
+                <button onclick="setScore('privacy', 'q4', 4)" data-score="privacy-q4-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Strict RBAC + audit">RBAC+Audit</button>
+                <button onclick="setScore('privacy', 'q4', 5)" data-score="privacy-q4-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-blue-600 hover:text-white text-sm" title="Owner-only with full audit">Owner Only</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Community Impact -->
+        <div id="category-community" class="category-panel hidden">
+          <div class="grid gap-4">
+
+            <!-- Q1 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q1: Community Need</h3>
+                  <p class="text-slate-400 text-sm">Does the community need jobs and investment?</p>
+                </div>
+                <span id="community-q1-display" class="text-amber-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('community', 'q1', 1)" data-score="community-q1-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Wealthy area, low unemployment">Wealthy</button>
+                <button onclick="setScore('community', 'q1', 2)" data-score="community-q1-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Some need">Some Need</button>
+                <button onclick="setScore('community', 'q1', 3)" data-score="community-q1-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Mixed conditions">Mixed</button>
+                <button onclick="setScore('community', 'q1', 4)" data-score="community-q1-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Struggling area">Struggling</button>
+                <button onclick="setScore('community', 'q1', 5)" data-score="community-q1-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Highly under-served">Under-served</button>
+              </div>
+            </div>
+
+            <!-- Q2 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q2: Impact on Underrepresented Groups</h3>
+                  <p class="text-slate-400 text-sm">Does the project support Indigenous, rural, or underrepresented groups?</p>
+                </div>
+                <span id="community-q2-display" class="text-amber-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('community', 'q2', 1)" data-score="community-q2-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="No mention">None</button>
+                <button onclick="setScore('community', 'q2', 2)" data-score="community-q2-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Brief mention">Brief</button>
+                <button onclick="setScore('community', 'q2', 3)" data-score="community-q2-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Some actions">Some</button>
+                <button onclick="setScore('community', 'q2', 4)" data-score="community-q2-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Clear plans">Clear Plans</button>
+                <button onclick="setScore('community', 'q2', 5)" data-score="community-q2-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Strong focus">Strong Focus</button>
+              </div>
+            </div>
+
+            <!-- Q3 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q3: Local Economic Impact (Beyond Jobs)</h3>
+                  <p class="text-slate-400 text-sm">How much does the project support the local economy beyond wages?</p>
+                </div>
+                <span id="community-q3-display" class="text-amber-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('community', 'q3', 1)" data-score="community-q3-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Wages only">Wages Only</button>
+                <button onclick="setScore('community', 'q3', 2)" data-score="community-q3-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Limited local spending">Limited</button>
+                <button onclick="setScore('community', 'q3', 3)" data-score="community-q3-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Some local suppliers">Some</button>
+                <button onclick="setScore('community', 'q3', 4)" data-score="community-q3-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Strong local use">Strong</button>
+                <button onclick="setScore('community', 'q3', 5)" data-score="community-q3-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Long-term funding">Long-term</button>
+              </div>
+            </div>
+
+            <!-- Q4 -->
+            <div class="category-card bg-slate-800 rounded-xl p-4 border border-slate-700">
+              <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-white mb-1">Q4: Regional Growth Distribution</h3>
+                  <p class="text-slate-400 text-sm">Does the project help spread growth across Ontario?</p>
+                </div>
+                <span id="community-q4-display" class="text-amber-400 font-bold text-lg ml-4">0</span>
+              </div>
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="setScore('community', 'q4', 1)" data-score="community-q4-1" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Benefits major cities only">Major Cities</button>
+                <button onclick="setScore('community', 'q4', 2)" data-score="community-q4-2" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Supports areas doing well">Prosperous</button>
+                <button onclick="setScore('community', 'q4', 3)" data-score="community-q4-3" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Neutral impact">Neutral</button>
+                <button onclick="setScore('community', 'q4', 4)" data-score="community-q4-4" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Less-served regions">Less-Served</button>
+                <button onclick="setScore('community', 'q4', 5)" data-score="community-q4-5" class="score-btn px-3 h-10 rounded-lg bg-slate-700 text-slate-300 font-medium hover:bg-amber-600 hover:text-white text-sm" title="Rarely funded areas">Rarely Funded</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="mt-6 flex flex-wrap gap-3 justify-center">
+        <button onclick="resetAll()" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition-all">🔄 Reset All</button>
+        <button id="copy-btn" onclick="exportResults()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition-all">📋 Copy Summary</button>
+      </div>
+
+      <!-- Summary Panel -->
+      <div id="summary-panel" class="mt-6 bg-slate-800 rounded-xl p-4 border border-slate-700">
+        <h3 class="font-semibold text-white mb-3">📊 Quick Summary</h3>
+        <div id="summary-content" class="text-slate-400 text-sm">
+          <p>Start scoring to see your assessment summary here.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const defaultConfig = {
+      matrix_title: 'Decision Criteria Matrix',
+      proposal_label: 'Proposal Name'
+    };
+
+    const STORAGE_KEY = 'decision-matrix-state-v1';
+
+    const scores = {
+      jobs: { q1: 0, q2: 0, q3: 0, q4: 0 },
+      energy: { q1: 0, q2: 0, q3: 0, q4: 0 },
+      privacy: { q1: 0, q2: 0, q3: 0, q4: 0 },
+      community: { q1: 0, q2: 0, q3: 0, q4: 0 }
+    };
+
+    const categoryColors = {
+      jobs: { bg: 'bg-emerald-600', text: 'text-emerald-400' },
+      energy: { bg: 'bg-green-600', text: 'text-green-400' },
+      privacy: { bg: 'bg-blue-600', text: 'text-blue-400' },
+      community: { bg: 'bg-amber-600', text: 'text-amber-400' }
+    };
+
+    function persistState() {
+      try {
+        const proposalName = document.getElementById('proposal-name').value || '';
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ proposalName, scores }));
+      } catch (e) {}
+    }
+
+    function restoreState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.proposalName !== undefined) {
+          document.getElementById('proposal-name').value = data.proposalName;
+        }
+        if (data.scores) {
+          for (const cat of Object.keys(scores)) {
+            for (const q of Object.keys(scores[cat])) {
+              const v = Number(data.scores?.[cat]?.[q] ?? 0);
+              if (v >= 0 && v <= 5) scores[cat][q] = v;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function applyButtonStates() {
+      for (const category of Object.keys(scores)) {
+        for (const question of Object.keys(scores[category])) {
+          const value = scores[category][question];
+          document.getElementById(`${category}-${question}-display`).textContent = String(value);
+
+          for (let i = 1; i <= 5; i++) {
+            const btn = document.querySelector(`[data-score="${category}-${question}-${i}"]`);
+            if (!btn) continue;
+            btn.classList.remove('selected', categoryColors[category].bg, 'text-white');
+            btn.classList.add('bg-slate-700', 'text-slate-300');
+          }
+          if (value > 0) {
+            const selectedBtn = document.querySelector(`[data-score="${category}-${question}-${value}"]`);
+            if (selectedBtn) {
+              selectedBtn.classList.remove('bg-slate-700', 'text-slate-300');
+              selectedBtn.classList.add('selected', categoryColors[category].bg, 'text-white');
+            }
+          }
+        }
+      }
+    }
+
+    function setScore(category, question, value) {
+      scores[category][question] = value;
+
+      document.getElementById(`${category}-${question}-display`).textContent = value;
+
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.querySelector(`[data-score="${category}-${question}-${i}"]`);
+        if (btn) {
+          btn.classList.remove('selected', categoryColors[category].bg, 'text-white');
+          btn.classList.add('bg-slate-700', 'text-slate-300');
+        }
+      }
+
+      const selectedBtn = document.querySelector(`[data-score="${category}-${question}-${value}"]`);
+      if (selectedBtn) {
+        selectedBtn.classList.remove('bg-slate-700', 'text-slate-300');
+        selectedBtn.classList.add('selected', categoryColors[category].bg, 'text-white');
+      }
+
+      updateTotals();
+      persistState();
+    }
+
+    function updateTotals() {
+      const jobsTotal = Object.values(scores.jobs).reduce((a, b) => a + b, 0);
+      const energyTotal = Object.values(scores.energy).reduce((a, b) => a + b, 0);
+      const privacyTotal = Object.values(scores.privacy).reduce((a, b) => a + b, 0);
+      const communityTotal = Object.values(scores.community).reduce((a, b) => a + b, 0);
+      const total = jobsTotal + energyTotal + privacyTotal + communityTotal;
+
+      document.getElementById('jobs-score').textContent = jobsTotal;
+      document.getElementById('energy-score').textContent = energyTotal;
+      document.getElementById('privacy-score').textContent = privacyTotal;
+      document.getElementById('community-score').textContent = communityTotal;
+      document.getElementById('total-score').textContent = total;
+
+      const circumference = 251.2;
+      const offset = circumference - (total / 80) * circumference;
+      document.getElementById('progress-ring').style.strokeDashoffset = offset;
+
+      updateSummary(total, jobsTotal, energyTotal, privacyTotal, communityTotal);
+    }
+
+    function updateSummary(total, jobs, energy, privacy, community) {
+      const proposalName = document.getElementById('proposal-name').value || 'Unnamed Proposal';
+      const percentage = Math.round((total / 80) * 100);
+
+      let rating = '';
+      if (percentage >= 80) rating = '🌟 Excellent';
+      else if (percentage >= 60) rating = '✅ Good';
+      else if (percentage >= 40) rating = '⚠️ Fair';
+      else if (percentage > 0) rating = '❌ Poor';
+      else rating = 'Not yet scored';
+
+      const summaryHTML = `
+        <div class="space-y-2">
+          <p><strong class="text-white">${proposalName}</strong></p>
+          <p>Overall: <span class="text-white font-semibold">${total}/80</span> (${percentage}%) - ${rating}</p>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3">
+            <div class="bg-slate-700/50 rounded-lg p-2">
+              <p class="text-xs text-slate-400">Jobs & Training</p>
+              <p class="text-emerald-400 font-semibold">${jobs}/20</p>
+            </div>
+            <div class="bg-slate-700/50 rounded-lg p-2">
+              <p class="text-xs text-slate-400">Green Energy</p>
+              <p class="text-green-400 font-semibold">${energy}/20</p>
+            </div>
+            <div class="bg-slate-700/50 rounded-lg p-2">
+              <p class="text-xs text-slate-400">Data Privacy</p>
+              <p class="text-blue-400 font-semibold">${privacy}/20</p>
+            </div>
+            <div class="bg-slate-700/50 rounded-lg p-2">
+              <p class="text-xs text-slate-400">Community</p>
+              <p class="text-amber-400 font-semibold">${community}/20</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('summary-content').innerHTML = summaryHTML;
+    }
+
+    function showCategory(category) {
+      document.querySelectorAll('.category-panel').forEach(panel => panel.classList.add('hidden'));
+
+      const selectedPanel = document.getElementById(`category-${category}`);
+      selectedPanel.classList.remove('hidden');
+      selectedPanel.classList.add('fade-in');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-600', 'bg-green-600', 'bg-blue-600', 'bg-amber-600', 'text-white');
+        btn.classList.add('bg-slate-700', 'text-slate-300');
+      });
+
+      const selectedTab = document.getElementById(`tab-${category}`);
+      selectedTab.classList.remove('bg-slate-700', 'text-slate-300');
+      selectedTab.classList.add(categoryColors[category].bg, 'text-white');
+
+      persistState();
+    }
+
+    function resetAll() {
+      Object.keys(scores).forEach(category => {
+        Object.keys(scores[category]).forEach(q => {
+          scores[category][q] = 0;
+          document.getElementById(`${category}-${q}-display`).textContent = '0';
+        });
+      });
+
+      document.querySelectorAll('.score-btn').forEach(btn => {
+        btn.classList.remove('selected', 'bg-emerald-600', 'bg-green-600', 'bg-blue-600', 'bg-amber-600', 'text-white');
+        btn.classList.add('bg-slate-700', 'text-slate-300');
+      });
+
+      document.getElementById('proposal-name').value = '';
+      updateTotals();
+
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    }
+
+    async function exportResults() {
+      const proposalName = document.getElementById('proposal-name').value || 'Unnamed Proposal';
+      const jobsTotal = Object.values(scores.jobs).reduce((a, b) => a + b, 0);
+      const energyTotal = Object.values(scores.energy).reduce((a, b) => a + b, 0);
+      const privacyTotal = Object.values(scores.privacy).reduce((a, b) => a + b, 0);
+      const communityTotal = Object.values(scores.community).reduce((a, b) => a + b, 0);
+      const total = jobsTotal + energyTotal + privacyTotal + communityTotal;
+
+      const summary = `DECISION CRITERIA ASSESSMENT
+=============================
+Proposal: ${proposalName}
+Total Score: ${total}/80 (${Math.round((total/80)*100)}%)
+
+CATEGORY BREAKDOWN:
+-------------------
+Jobs & Training: ${jobsTotal}/20
+  - Ongoing Jobs: ${scores.jobs.q1}/5
+  - Job Quality: ${scores.jobs.q2}/5
+  - Local Hiring: ${scores.jobs.q3}/5
+  - Training: ${scores.jobs.q4}/5
+
+Green Energy: ${energyTotal}/20
+  - Energy Type: ${scores.energy.q1}/5
+  - Energy Usage: ${scores.energy.q2}/5
+  - Energy Waste: ${scores.energy.q3}/5
+  - Grid Demand: ${scores.energy.q4}/5
+
+Data Privacy: ${privacyTotal}/20
+  - Data Location: ${scores.privacy.q1}/5
+  - Authentication: ${scores.privacy.q2}/5
+  - Data Transit: ${scores.privacy.q3}/5
+  - Data Access: ${scores.privacy.q4}/5
+
+Community Impact: ${communityTotal}/20
+  - Community Need: ${scores.community.q1}/5
+  - Underrepresented Groups: ${scores.community.q2}/5
+  - Local Economic Impact: ${scores.community.q3}/5
+  - Regional Distribution: ${scores.community.q4}/5
+`;
+
+      const btn = document.getElementById('copy-btn');
+      const originalText = btn.innerHTML;
+
+      try {
+        await navigator.clipboard.writeText(summary);
+        btn.innerHTML = '✓ Copied!';
+        btn.classList.add('bg-green-600');
+        setTimeout(() => {
+          btn.innerHTML = originalText;
+          btn.classList.remove('bg-green-600');
+        }, 2000);
+      } catch (e) {
+        // Fallback: prompt
+        window.prompt("Copy this summary:", summary);
+      }
+    }
+
+    // Init
+    document.getElementById('proposal-name').addEventListener('input', () => {
+      updateTotals();
+      persistState();
+    });
+
+    // Restore saved data (optional but nice)
+    restoreState();
+    applyButtonStates();
+    updateTotals();
+
+    // Default tab
+    showCategory('jobs');
+
+    // Config placeholders (since we removed Element SDK)
+    document.getElementById('main-title').textContent = defaultConfig.matrix_title;
+    document.getElementById('proposal-label').textContent = defaultConfig.proposal_label;
+  </script>
+</body>
+</html>
